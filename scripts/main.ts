@@ -18,13 +18,19 @@ const chooseWindowSeat = async (page: Page, isEven: boolean) => {
         if (await seats.nth(0).isEnabled())  {
             console.log(`Got front window seat`);
             await seats.nth(0).click();
-            await seats.nth(1).click();
+            if (await seats.nth(1).isEnabled())  {
+                console.log(`Also got adjacent aisle seat`);
+                await seats.nth(1).click();
+            }
         }
 
         if (await seats.nth(3).isEnabled())  {
             console.log(`Got back window seat`);
             await seats.nth(3).click();
-            await seats.nth(2).click();
+            if (await seats.nth(2).isEnabled())  {
+                console.log(`Also got adjacent aisle seat`);
+                await seats.nth(2).click();
+            }
         }
     }
 }
@@ -97,6 +103,8 @@ const chooseAisleSeat = async (page: Page) => {
     });
     
     const page = await browser.newPage();
+    page.setDefaultTimeout(0);
+    page.setDefaultNavigationTimeout(0);
 
     await page.goto('https://ars-saganokanko.triplabo.jp/activity/en/LINKTIVITY-YRBTL')
     await page.waitForLoadState('networkidle');
@@ -164,10 +172,10 @@ const chooseAisleSeat = async (page: Page) => {
 
     const nextButton = page.locator('button', { hasText: 'Next' });
 
-    if (car_priority === "back") {
+    while (car_priority === "back") {
         // logic pertama fokus ke sisi kanan
         for (let i = count - 1; i >= 0; i--) {
-            console.log(`Checking car ${i + 1}/${count}`);
+            console.log(`Checking right side of the car ${i + 1}/${count}`);
             await buttons.nth(i).click();
 
             await page.locator('div[class^="_car_"]').waitFor();
@@ -176,11 +184,16 @@ const chooseAisleSeat = async (page: Page) => {
             if (await nextButton.isEnabled()) {
                 break;
             }
+        }
+
+        if (await nextButton.isEnabled()) {
+            await nextButton.click();
+            break;
         }
 
         // logic kedua yang fokus sisi kiri
         for (let i = count - 1; i >= 0; i--) {
-            console.log(`Checking car ${i + 1}/${count}`);
+            console.log(`Checking left side of the car ${i + 1}/${count}`);
             await buttons.nth(i).click();
 
             await page.locator('div[class^="_car_"]').waitFor();
@@ -191,9 +204,13 @@ const chooseAisleSeat = async (page: Page) => {
             }
         }
 
+        if (await nextButton.isEnabled()) {
+            await nextButton.click();
+            break;
+        }
         // duduk mana aja
         for (let i = count - 1; i >= 0; i--) {
-            console.log(`Checking car ${i + 1}/${count}`);
+            console.log(`Checking aisle of each car ${i + 1}/${count}`);
             await buttons.nth(i).click();
 
             await page.locator('div[class^="_car_"]').waitFor();
@@ -203,46 +220,62 @@ const chooseAisleSeat = async (page: Page) => {
                 break;
             }
         }
-        
-    } else {
-        for (let i = 0; i < count; i++) {
-            console.log(`Checking car ${i + 1}/${count}`);
-            await buttons.nth(i).click();
 
-            await page.locator('div[class^="_car_"]').waitFor();
-            await chooseWindowSeat(page, isRightSide);
-
-            if (await nextButton.isEnabled()) {
-                break;
-            }
-        }
-
-        for (let i = count - 1; i >= 0; i--) {
-            console.log(`Checking car ${i + 1}/${count}`);
-            await buttons.nth(i).click();
-
-            await page.locator('div[class^="_car_"]').waitFor();
-            await chooseWindowSeat(page, !isRightSide);
-
-            if (await nextButton.isEnabled()) {
-                break;
-            }
-        }
-
-        for (let i = count - 1; i >= 0; i--) {
-            console.log(`Checking car ${i + 1}/${count}`);
-            await buttons.nth(i).click();
-
-            await page.locator('div[class^="_car_"]').waitFor();
-            await chooseAisleSeat(page);
-
-            if (await nextButton.isEnabled()) {
-                break;
-            }
+        if (await nextButton.isEnabled()) {
+            await nextButton.click();
+            break;
         }
     }
+        
+    // } else {
+    //     for (let i = 0; i < count; i++) {
+    //         console.log(`Checking car ${i + 1}/${count}`);
+    //         await buttons.nth(i).click();
 
-    await nextButton.click();
+    //         await page.locator('div[class^="_car_"]').waitFor();
+    //         await chooseWindowSeat(page, isRightSide);
+
+    //         if (await nextButton.isEnabled()) {
+    //             break;
+    //         }
+    //     }
+
+    //     if (await nextButton.isEnabled()) {
+    //             nextButton.click();
+    //     }
+
+    //     for (let i = count - 1; i >= 0; i--) {
+    //         console.log(`Checking car ${i + 1}/${count}`);
+    //         await buttons.nth(i).click();
+
+    //         await page.locator('div[class^="_car_"]').waitFor();
+    //         await chooseWindowSeat(page, !isRightSide);
+
+    //         if (await nextButton.isEnabled()) {
+    //             break;
+    //         }
+    //     }
+
+    //     if (await nextButton.isEnabled()) {
+    //             nextButton.click();
+    //     }
+
+    //     for (let i = count - 1; i >= 0; i--) {
+    //         console.log(`Checking car ${i + 1}/${count}`);
+    //         await buttons.nth(i).click();
+
+    //         await page.locator('div[class^="_car_"]').waitFor();
+    //         await chooseAisleSeat(page);
+
+    //         if (await nextButton.isEnabled()) {
+    //             break;
+    //         }
+    //     }
+
+    //     if (await nextButton.isEnabled()) {
+    //             nextButton.click();
+    //     }
+    // }
 
     await page.getByRole('button', { name: 'Next' }).click();
 
